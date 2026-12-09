@@ -20,7 +20,7 @@ Each `create_lessons.items[]` entry needs its own `topic`, `grade_id`, `language
 4. The concrete knowledge to retrieve from the preceding lesson, plus material to avoid repeating or introducing too early.
 5. The shared slide structure, terminology, and design brief.
 
-These standalone lessons do not receive Chalkie's native series context automatically. Supplying this information explicitly is essential, including when generating several lessons in one batch. Keep each instruction string within the tool's 15,000-character limit; summarise surrounding lessons rather than copying whole decks.
+These standalone lessons do not receive Chalkie's native series context automatically. Supplying this information explicitly is essential, including when generating several lessons in one batch. Keep each instruction string within the tool's 30,000-character limit; summarise surrounding lessons rather than copying whole decks.
 
 ## Recap and progression
 

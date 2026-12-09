@@ -47,16 +47,29 @@ For a recurring character, mascot or cast, read `references/consistent-character
 
 ### Printable documents
 
+Booklets and workbooks are the same native document format. Use `create_documents` with `type: "workbook"` for these, following the booklet steps below. Ordinary worksheets and posters use `type: "activity_sheet"` (the default). A workbook is not a worksheet template or a collection of difficulty variants.
+
 Choose `source` from the actual brief:
 
 - `topic`: provide the topic, grade ID and language.
 - `lesson` or `series`: use `search_resources` to locate the intended source, then call `get_resource` with its type and ID. Ask the teacher to choose if several resources match. Provide the corresponding `lesson_id` or `series_id`; the source supplies its audience, language and content. Pass the source language. This source mode does not override the source's language or grade; if the teacher requests a different audience or language, explain that limit and offer a topic-based brief grounded in the source content.
 
-Every document requires `language`; topic documents also require `grade_id`. Pick a supported `template` that matches the requested activity, such as an exit slip or word problems. If the request is specific enough, choose the matching template without asking the teacher to name a template. Leave it unset when no specific format is needed. Use `difficulty_levels: ["core"]` unless differentiation is requested. Explain that support/core/challenge variants create multiple documents; do not add variants without a teaching reason or request.
+Every document requires `language`; topic documents also require `grade_id`. For worksheets, pick a supported `template` that matches the requested activity, such as an exit slip or word problems. If the request is specific enough, choose the matching template without asking the teacher to name a template. Leave it unset when no specific format is needed. Use `difficulty_levels: ["core"]` unless differentiation is requested. Explain that support/core/challenge variants create multiple documents; do not add variants without a teaching reason or request. Support and challenge need Pro: use only the difficulty levels the creation options mark `available`, for standalone and attached worksheets alike.
 
-Each difficulty level is a separate saved worksheet. Write the shared `additional_instructions` for **one worksheet**, with the requested question count and answer page. Do not ask for both easier and harder sections in every worksheet: Chalkie applies the selected difficulty to each version separately. You can describe how support and challenge should differ. This also applies to `inclusions.activitySheet.prompt` on a lesson.
+For worksheets, each difficulty level is a separate saved worksheet. Write the shared `additional_instructions` for **one worksheet**, with the requested question count and answer page. Do not ask for both easier and harder sections in every worksheet: Chalkie applies the selected difficulty to each version separately. You can describe how support and challenge should differ. This also applies to `inclusions.activitySheet.prompt` on a lesson.
 
 Only add new curriculum alignment when requested; documents based on lessons or series inherit the source's existing alignment. Resolve the curriculum from creation options, then use `search_curriculum_standards` for IDs. Never fabricate a standard or claim alignment without selected or inherited standards. Use only supported theme IDs.
+
+### Booklets and workbooks
+
+Use the same topic, lesson or series source rules as other documents. For a lesson or series, read its full content before planning; keep the booklet within that source's concepts and class level.
+
+1. Establish the topic/source, class year and student-page target. `workbook.minPages` and `maxPages` count the cover but exclude answers. Respect `limits.max_pages_per_workbook`; null allows an open-ended `maxPages: null`. Numeric bounds must be 1–100. Page counts are targets, not exact layout guarantees. Ask before shortening or splitting an oversized request.
+2. Draft a short ordered section outline in the conversation. Each section has `title`, `content` (concepts and activities) and `questionCount` (0–30 top-level questions). Use 1–30 sections. Budget for the cover, headings, teaching, diagrams and answer space: a short booklet usually needs only 1–2 top-level questions per remaining page. More pages add practice at the same level, not harder concepts. Show the outline and page range and wait for the teacher to approve, unless they already supplied or approved that outline.
+3. Call `create_documents` with `type: "workbook"` and `workbook` containing the page bounds, approved `outline` and four booleans: `includeTeachingMaterial`, `includeObjectivesAndKeywords`, `includeSupport`, `includeChallenge`. Infer these from the brief; default teaching/objectives on and support/challenge off when unspecified. Support and challenge go inside the same booklet. Omit `template` and omit `difficulty_levels` or use `["core"]`. Do not invent section IDs; Chalkie assigns them.
+4. Chalkie saves a native workbook outline and queues generation of one booklet with a cover and answer key. Preview it with `resource_type: "document"`, retain its saved ID, and follow the normal completion flow below. `document_type: "workbook"` identifies it in creation, search and read results.
+
+The plugin creates booklets but does not yet recreate existing workbooks with Edit Prompt; use Chalkie for that action. Do not describe booklets as unsupported or substitute several worksheets. Folded-print imposition and binding controls are not exposed.
 
 ## Write additional instructions like a teacher briefing a colleague
 
@@ -94,8 +107,12 @@ Once the essentials are known and the teacher has asked for creation, briefly st
 
 Keep batches within the returned limit. Preserve every returned ID. If a batch stops with an error, do not recreate items that returned an ID; call `get_resource` with their types and IDs before deciding what still needs attention. Only retry items known not to have been created.
 
-Generation runs in the background. Say it has started, then call `preview_resource` with the resource type and saved ID (`lesson` for lessons and quizzes; `document` for worksheets). The inline card checks generation progress, shows saved slides or worksheet pages, and links to Chalkie. Completed lessons and quizzes also have a Teach button. Do not poll `get_resource` just to update the card. On clients without inline UI, use the returned status and link; only read full content when needed. Do not loop on validation, permission or unknown-resource errors. Report failures honestly. A completed document can still contain generating media; the card waits for those assets before showing its preview. Lesson series do not have a preview card.
+Generation runs in the background. Say it has started, then call `preview_resource` with the resource type and saved ID (`lesson` for lessons and quizzes; `document` for worksheets and booklets). The inline card checks generation progress, shows saved slides or document pages, and links to Chalkie. Completed lessons and quizzes also have a Teach button. Do not poll `get_resource` just to update the card. On clients without inline UI, use the returned status and link; only read full content when needed. Do not loop on validation, permission or unknown-resource errors. Report failures honestly. A completed document can still contain generating media; the card waits for those assets before showing its preview. Lesson series do not have a preview card.
 
 For differentiated worksheets, `versions` contains every saved version, including the root. Show a preview for each requested version using its own ID. On a later request for the easier or harder worksheet, use `get_resource` to read `versions` and select the matching difficulty. Do not treat a later page in the root worksheet as a different saved version.
 
 The preview images are for the teacher. This MCP does not return slide screenshots to the assistant, so do not claim to have visually inspected them.
+
+## Download a resource
+
+After creation, use the separate `export` skill when the teacher requests a download, including a file for manual import into Google Slides or Docs. If it is not installed, read it with `get_skill` and `name: "export"`. Use the saved resource ID; do not create the content again to export it.
